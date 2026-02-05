@@ -1,0 +1,22 @@
+{
+  "name": "test-mcp",
+  "version": "1.0.0",
+  "description": "A test MCP server that responds with Hello World",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "test-mcp": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "bun src/index.ts",
+    "preview": "bun dist/index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.0",
+    "@types/node": "^20.10.0"
+  }
+}
