@@ -7,15 +7,15 @@ import {
 } from "./queue.js";
 
 const HELP_TEXT = `
-test-mcp - Task queue CLI and MCP server
+mcp-team-lead - Task queue CLI and MCP server
 
 USAGE:
-  test-mcp                     Start the MCP server (default)
-  test-mcp add <text>          Add a task to the queue
-  test-mcp list                List all tasks in the queue
-  test-mcp remove <id>         Remove a task by ID
-  test-mcp clear               Clear all tasks from the queue
-  test-mcp help                Show this help message
+  mcp-team-lead                     Start the MCP server (default)
+  mcp-team-lead add <text>          Add a task to the queue
+  mcp-team-lead list                List all tasks in the queue
+  mcp-team-lead remove <id>         Remove a task by ID
+  mcp-team-lead clear               Clear all tasks from the queue
+  mcp-team-lead help                Show this help message
 
 OPTIONS:
   --queue <path>               Override the queue file path
@@ -23,11 +23,11 @@ OPTIONS:
                                Can also be set via TEST_MCP_QUEUE_PATH env var
 
 EXAMPLES:
-  test-mcp add "Fix the login bug"
-  test-mcp add "Refactor the database module" --queue /path/to/queue.json
-  test-mcp list
-  test-mcp remove abc123
-  test-mcp clear
+  mcp-team-lead add "Fix the login bug"
+  mcp-team-lead add "Refactor the database module" --queue /path/to/queue.json
+  mcp-team-lead list
+  mcp-team-lead remove abc123
+  mcp-team-lead clear
 
 ENVIRONMENT VARIABLES:
   TEST_MCP_QUEUE_PATH          Path to the queue JSON file
@@ -74,7 +74,7 @@ async function handleAdd(
 ): Promise<void> {
   if (!text || text.trim() === "") {
     console.error("Error: Task text is required");
-    console.error("Usage: test-mcp add <text>");
+    console.error("Usage: mcp-team-lead add <text>");
     process.exit(1);
   }
 
@@ -112,7 +112,7 @@ async function handleRemove(
 ): Promise<void> {
   if (!id || id.trim() === "") {
     console.error("Error: Task ID is required");
-    console.error("Usage: test-mcp remove <id>");
+    console.error("Usage: mcp-team-lead remove <id>");
     process.exit(1);
   }
 
@@ -181,7 +181,7 @@ export async function runCli(argv: string[]): Promise<void> {
       break;
     default:
       console.error(`Unknown command: ${command}`);
-      console.error("Run 'test-mcp help' for usage information");
+      console.error("Run 'mcp-team-lead help' for usage information");
       process.exit(1);
   }
 }

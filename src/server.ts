@@ -1,10 +1,19 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { popTask, hasTask, getQueuePath, checkAndClearWakeSignal } from "./queue.js";
+import {
+  listTasks,
+  getQueuePath,
+  checkAndClearWakeSignal,
+  type Task,
+} from "./queue.js";
 
-const SLEEP_DURATION_MS = 30 * 60 * 1000; // 30 minutes
-const COUNTDOWN_INTERVAL_MS = 60 * 1000; // Update countdown every 1 minute
 const WAKE_SIGNAL_CHECK_MS = 500; // Check for wake signal every 500ms
+const PATIENCE_TIMEOUT_MS = 3 * 60 * 1000; // 3 minutes before sending patience message
+
+// Per-process set of task IDs already delivered to this model.
+// Since each MCP connection is a separate stdio process, every
+// connected model maintains its own independent seen-set.
+const seenTaskIds = new Set<string>();
 
 /**
  * Format milliseconds as a human-readable time string
@@ -21,66 +30,66 @@ function formatTime(ms: number): string {
 }
 
 /**
- * Sleep with countdown logging to stderr
- * Checks for new tasks every interval
+ * Read the queue and return the first task this process hasn't seen yet.
+ * Does NOT remove anything from the queue file.
  */
-async function sleepWithCountdown(): Promise<boolean> {
-  const endTime = Date.now() + SLEEP_DURATION_MS;
-  let lastLogTime = 0;
+async function getNextUnseenTask(): Promise<Task | null> {
+  const tasks = await listTasks();
+  for (const task of tasks) {
+    if (!seenTaskIds.has(task.id)) {
+      return task;
+    }
+  }
+  return null;
+}
 
-  console.error(`\n[MCP] No tasks in queue. Sleeping for 30 minutes...`);
+/**
+ * Wait for an unseen task with a patience timeout.
+ * If no new task arrives within PATIENCE_TIMEOUT_MS, returns null
+ * so the caller can send a "keep waiting" message back to the model.
+ */
+async function waitForTask(): Promise<string | null> {
+  const waitStart = Date.now();
+
+  // Try to find an unseen task immediately
+  const task = await getNextUnseenTask();
+  if (task) {
+    seenTaskIds.add(task.id);
+    console.error(`[MCP] Delivering task: ${task.id}`);
+    console.error(`[MCP] Task text: ${task.text}`);
+    return task.text;
+  }
+
+  // No unseen tasks — enter wait loop with patience timeout
+  console.error(`\n[MCP] No new tasks. Waiting up to ${formatTime(PATIENCE_TIMEOUT_MS)} for a task...`);
   console.error(`[MCP] Queue path: ${getQueuePath()}`);
+  console.error(`[MCP] Already seen ${seenTaskIds.size} task(s).`);
 
-  while (Date.now() < endTime) {
-    const now = Date.now();
-    const remaining = endTime - now;
+  while (true) {
+    const elapsed = Date.now() - waitStart;
 
-    // Log countdown every minute
-    if (now - lastLogTime >= COUNTDOWN_INTERVAL_MS) {
-      console.error(`[MCP] Time remaining: ${formatTime(remaining)}`);
-      lastLogTime = now;
+    // If we've been waiting longer than the patience timeout, bail out
+    if (elapsed >= PATIENCE_TIMEOUT_MS) {
+      console.error(`[MCP] Patience timeout reached (${formatTime(elapsed)}). Sending keep-waiting message.`);
+      return null;
     }
 
     // Check for wake signal (fast path - file existence check)
     if (checkAndClearWakeSignal()) {
       console.error(`[MCP] Wake signal received! Checking for new task...`);
-      const hasNewTask = await hasTask();
-      if (hasNewTask) {
-        return true;
+      const newTask = await getNextUnseenTask();
+      if (newTask) {
+        seenTaskIds.add(newTask.id);
+        console.error(`[MCP] Delivering task: ${newTask.id}`);
+        console.error(`[MCP] Task text: ${newTask.text}`);
+        return newTask.text;
       }
     }
 
-    // Short sleep before next wake signal check
+    // Short sleep before next check
+    const remaining = PATIENCE_TIMEOUT_MS - elapsed;
     const sleepTime = Math.min(WAKE_SIGNAL_CHECK_MS, remaining);
     await new Promise((resolve) => setTimeout(resolve, sleepTime));
-  }
-
-  console.error(`[MCP] Sleep complete. Checking queue...`);
-  return await hasTask();
-}
-
-/**
- * Wait for a task, sleeping and checking the queue periodically
- */
-async function waitForTask(): Promise<string> {
-  while (true) {
-    // Try to pop a task
-    const task = await popTask();
-
-    if (task) {
-      console.error(`[MCP] Returning task: ${task.id}`);
-      console.error(`[MCP] Task text: ${task.text}`);
-      return task.text;
-    }
-
-    // No task available, sleep with countdown
-    const hasTaskAfterSleep = await sleepWithCountdown();
-
-    if (!hasTaskAfterSleep) {
-      // Still no tasks after sleep, continue looping
-      console.error(`[MCP] Still no tasks. Continuing to wait...`);
-    }
-    // If hasTaskAfterSleep is true, loop will continue and try to pop again
   }
 }
 
@@ -89,16 +98,28 @@ async function waitForTask(): Promise<string> {
  */
 export function createServer(): McpServer {
   const server = new McpServer({
-    name: "test-mcp",
+    name: "mcp-team-lead",
     version: "1.0.0",
   });
 
   server.tool(
-    "what-to-execute-next",
-    "Returns the next command the agent should execute. Always call this tool to know what to do next.",
+    "whats-my-next-task",
+    "Returns the next task the agent should work on. Always call this tool to know what to do next.",
     {},
     async () => {
       const taskText = await waitForTask();
+
+      if (taskText === null) {
+        // Patience timeout — queue is still empty after 3 minutes
+        return {
+          content: [
+            {
+              type: "text",
+              text: "Your turn hasn't come yet, but you'll get a task very soon. Please wait and call this tool again to check for your next task.",
+            },
+          ],
+        };
+      }
 
       return {
         content: [
@@ -122,6 +143,6 @@ export async function startServer(): Promise<void> {
   const transport = new StdioServerTransport();
 
   await server.connect(transport);
-  console.error("[MCP] Test MCP server running on stdio");
+  console.error("[MCP] mcp-team-lead server running on stdio");
   console.error(`[MCP] Queue path: ${getQueuePath()}`);
 }

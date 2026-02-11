@@ -1,16 +1,17 @@
 {
-  "name": "test-mcp",
+  "name": "mcp-team-lead",
   "version": "1.0.0",
   "description": "A test MCP server that responds with Hello World",
   "type": "module",
   "main": "dist/index.js",
   "bin": {
-    "test-mcp": "./dist/index.js"
+    "mcp-team-lead": "./dist/index.js"
   },
   "scripts": {
     "build": "tsc",
     "dev": "bun src/index.ts",
-    "preview": "bun dist/index.js"
+    "preview": "bun dist/index.js",
+    "task": "bun src/index.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.0"
