@@ -29,9 +29,6 @@ export function getQueuePath(overridePath?: string): string {
   if (overridePath) {
     return path.resolve(overridePath);
   }
-  if (process.env.TEST_MCP_QUEUE_PATH) {
-    return path.resolve(process.env.TEST_MCP_QUEUE_PATH);
-  }
   // Default: resolve relative to project root, not CWD
   return path.join(getProjectRoot(), DEFAULT_QUEUE_FILENAME);
 }

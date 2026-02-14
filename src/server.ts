@@ -1,148 +1,186 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import {
-  listTasks,
-  getQueuePath,
-  checkAndClearWakeSignal,
-  type Task,
-} from "./queue.js";
+import { z } from "zod";
+import { HUB_BASE_URL } from "./hub/config.js";
+import { syncThreadChatInputSchema, syncThreadWithHub } from "./mcp/syncTool.js";
 
-const WAKE_SIGNAL_CHECK_MS = 500; // Check for wake signal every 500ms
-const PATIENCE_TIMEOUT_MS = 3 * 60 * 1000; // 3 minutes before sending patience message
+const LEGACY_MAX_WAIT_MS = 3 * 60 * 1000;
+const LEGACY_CHUNK_WAIT_MS = 60_000;
+const LEGACY_THREAD_ID = "legacy-default";
 
-// Per-process set of task IDs already delivered to this model.
-// Since each MCP connection is a separate stdio process, every
-// connected model maintains its own independent seen-set.
-const seenTaskIds = new Set<string>();
-
-/**
- * Format milliseconds as a human-readable time string
- */
 function formatTime(ms: number): string {
   const totalSeconds = Math.floor(ms / 1000);
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
-
   if (minutes > 0) {
     return `${minutes}m ${seconds}s`;
   }
   return `${seconds}s`;
 }
 
-/**
- * Read the queue and return the first task this process hasn't seen yet.
- * Does NOT remove anything from the queue file.
- */
-async function getNextUnseenTask(): Promise<Task | null> {
-  const tasks = await listTasks();
-  for (const task of tasks) {
-    if (!seenTaskIds.has(task.id)) {
-      return task;
+const permissiveToolInputSchema = z
+  .object({
+    threadId: z.string().optional(),
+    agentMeta: z
+      .object({
+        name: z.string().optional(),
+        model: z.string().optional(),
+        status: z.enum(["idle", "busy", "blocked", "done"]).optional(),
+      })
+      .optional(),
+    agentMessage: z
+      .object({
+        clientMessageId: z.string().optional(),
+        text: z.string().optional(),
+        kind: z.enum(["update", "question", "result"]).optional(),
+      })
+      .optional(),
+    ackMessageIds: z.array(z.string()).optional(),
+    waitMs: z.number().optional(),
+  })
+  .passthrough();
+
+async function waitForLegacyTask(): Promise<string | null> {
+  const start = Date.now();
+
+  while (Date.now() - start < LEGACY_MAX_WAIT_MS) {
+    const elapsed = Date.now() - start;
+    const remaining = LEGACY_MAX_WAIT_MS - elapsed;
+    const waitMs = Math.min(LEGACY_CHUNK_WAIT_MS, remaining);
+
+    const sync = await syncThreadWithHub({
+      threadId: LEGACY_THREAD_ID,
+      waitMs,
+    });
+
+    if (sync.outboundMessage) {
+      try {
+        await syncThreadWithHub({
+          threadId: LEGACY_THREAD_ID,
+          ackMessageIds: [sync.outboundMessage.id],
+          waitMs: 0,
+        });
+      } catch (error) {
+        console.error("[MCP] Failed to ack legacy message:", error);
+      }
+      return sync.outboundMessage.text;
     }
   }
+
   return null;
 }
 
-/**
- * Wait for an unseen task with a patience timeout.
- * If no new task arrives within PATIENCE_TIMEOUT_MS, returns null
- * so the caller can send a "keep waiting" message back to the model.
- */
-async function waitForTask(): Promise<string | null> {
-  const waitStart = Date.now();
-
-  // Try to find an unseen task immediately
-  const task = await getNextUnseenTask();
-  if (task) {
-    seenTaskIds.add(task.id);
-    console.error(`[MCP] Delivering task: ${task.id}`);
-    console.error(`[MCP] Task text: ${task.text}`);
-    return task.text;
-  }
-
-  // No unseen tasks — enter wait loop with patience timeout
-  console.error(`\n[MCP] No new tasks. Waiting up to ${formatTime(PATIENCE_TIMEOUT_MS)} for a task...`);
-  console.error(`[MCP] Queue path: ${getQueuePath()}`);
-  console.error(`[MCP] Already seen ${seenTaskIds.size} task(s).`);
-
-  while (true) {
-    const elapsed = Date.now() - waitStart;
-
-    // If we've been waiting longer than the patience timeout, bail out
-    if (elapsed >= PATIENCE_TIMEOUT_MS) {
-      console.error(`[MCP] Patience timeout reached (${formatTime(elapsed)}). Sending keep-waiting message.`);
-      return null;
-    }
-
-    // Check for wake signal (fast path - file existence check)
-    if (checkAndClearWakeSignal()) {
-      console.error(`[MCP] Wake signal received! Checking for new task...`);
-      const newTask = await getNextUnseenTask();
-      if (newTask) {
-        seenTaskIds.add(newTask.id);
-        console.error(`[MCP] Delivering task: ${newTask.id}`);
-        console.error(`[MCP] Task text: ${newTask.text}`);
-        return newTask.text;
-      }
-    }
-
-    // Short sleep before next check
-    const remaining = PATIENCE_TIMEOUT_MS - elapsed;
-    const sleepTime = Math.min(WAKE_SIGNAL_CHECK_MS, remaining);
-    await new Promise((resolve) => setTimeout(resolve, sleepTime));
-  }
+function buildValidationErrorMessage(): string {
+  return [
+    "Invalid sync-thread-chat input.",
+    "You must provide a custom threadId generated once per chat thread and reuse it on every follow-up call.",
+    "Example: { threadId: 'agentA-run42-thread1', waitMs: 60000 }",
+  ].join(" ");
 }
 
-/**
- * Create and configure the MCP server
- */
 export function createServer(): McpServer {
   const server = new McpServer({
     name: "mcp-team-lead",
-    version: "1.0.0",
+    version: "2.0.0",
   });
 
-  server.tool(
-    "whats-my-next-task",
-    "Returns the next task the agent should work on. Always call this tool to know what to do next.",
-    {},
-    async () => {
-      const taskText = await waitForTask();
-
-      if (taskText === null) {
-        // Patience timeout — queue is still empty after 3 minutes
+  server.registerTool(
+    "sync-thread-chat",
+    {
+      title: "Sync Thread Chat",
+      description:
+        "Synchronize an agent chat thread with the central hub. threadId is required and must be reused for follow-up calls.",
+      inputSchema: permissiveToolInputSchema,
+    },
+    async (rawInput) => {
+      const parsed = syncThreadChatInputSchema.safeParse(rawInput);
+      if (!parsed.success) {
         return {
+          isError: true,
           content: [
             {
               type: "text",
-              text: "Your turn hasn't come yet, but you'll get a task very soon. Please wait and call this tool again to check for your next task.",
+              text: buildValidationErrorMessage(),
             },
           ],
         };
       }
 
-      return {
-        content: [
-          {
-            type: "text",
-            text: taskText,
-          },
-        ],
-      };
+      try {
+        const response = await syncThreadWithHub(parsed.data);
+        return {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify(response),
+            },
+          ],
+        };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        return {
+          isError: true,
+          content: [
+            {
+              type: "text",
+              text: `sync-thread-chat failed: ${message}`,
+            },
+          ],
+        };
+      }
+    }
+  );
+
+  server.tool(
+    "whats-my-next-task",
+    "Legacy compatibility tool. For new integrations use sync-thread-chat with a stable custom threadId.",
+    {},
+    async () => {
+      try {
+        const nextTask = await waitForLegacyTask();
+        if (!nextTask) {
+          return {
+            content: [
+              {
+                type: "text",
+                text: `No task available yet after waiting ${formatTime(
+                  LEGACY_MAX_WAIT_MS
+                )}. Please call this tool again.`,
+              },
+            ],
+          };
+        }
+
+        return {
+          content: [
+            {
+              type: "text",
+              text: nextTask,
+            },
+          ],
+        };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        return {
+          isError: true,
+          content: [
+            {
+              type: "text",
+              text: `Legacy task fetch failed: ${message}`,
+            },
+          ],
+        };
+      }
     }
   );
 
   return server;
 }
 
-/**
- * Start the MCP server
- */
 export async function startServer(): Promise<void> {
   const server = createServer();
   const transport = new StdioServerTransport();
-
   await server.connect(transport);
   console.error("[MCP] mcp-team-lead server running on stdio");
-  console.error(`[MCP] Queue path: ${getQueuePath()}`);
+  console.error(`[MCP] Hub base URL: ${HUB_BASE_URL}`);
 }

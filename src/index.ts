@@ -1,16 +1,44 @@
 #!/usr/bin/env bun
 
 import { isCliCommand, runCli } from "./cli.js";
+import { startHubServer } from "./hub/http.js";
+import { runQueueImportMigration } from "./migration/import-queue.js";
 import { startServer } from "./server.js";
 
-async function main() {
-  // Check if we have CLI arguments (add, list, remove, clear, help)
+type RuntimeMode = "mcp" | "hub" | "migrate";
+
+function resolveMode(argv: string[]): RuntimeMode {
+  const command = argv[2];
+  if (!command || command === "mcp") {
+    return "mcp";
+  }
+  if (command === "hub") {
+    return "hub";
+  }
+  if (command === "migrate") {
+    return "migrate";
+  }
+  throw new Error(
+    `Unknown command: ${command}. Supported commands: mcp, hub, migrate, add, list, remove, clear, help.`
+  );
+}
+
+async function main(): Promise<void> {
   if (isCliCommand(process.argv)) {
     await runCli(process.argv);
-  } else {
-    // Default: start the MCP server
-    await startServer();
+    return;
   }
+
+  const mode = resolveMode(process.argv);
+  if (mode === "hub") {
+    startHubServer();
+    return;
+  }
+  if (mode === "migrate") {
+    await runQueueImportMigration();
+    return;
+  }
+  await startServer();
 }
 
 main().catch((error) => {

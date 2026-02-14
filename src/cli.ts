@@ -1,178 +1,208 @@
-import {
-  addTask,
-  listTasks,
-  removeTask,
-  clearTasks,
-  getQueuePath,
-} from "./queue.js";
+import { openHubDatabase, getDbPath } from "./hub/db.js";
+import { HubRepository } from "./hub/repositories.js";
+import type { MessagePriority, OutboundMessageKind } from "./hub/types.js";
+import * as path from "node:path";
+
+const DEFAULT_THREAD_ID = "legacy-default";
+const OUTBOUND_KINDS: OutboundMessageKind[] = ["task", "followup", "note"];
+const MESSAGE_PRIORITIES: MessagePriority[] = ["low", "normal", "high"];
 
 const HELP_TEXT = `
-mcp-team-lead - Task queue CLI and MCP server
+mcp-team-lead - Thread-aware queue CLI and MCP server
 
 USAGE:
-  mcp-team-lead                     Start the MCP server (default)
-  mcp-team-lead add <text>          Add a task to the queue
-  mcp-team-lead list                List all tasks in the queue
-  mcp-team-lead remove <id>         Remove a task by ID
-  mcp-team-lead clear               Clear all tasks from the queue
-  mcp-team-lead help                Show this help message
+  mcp-team-lead                       Start the MCP adapter server (default)
+  mcp-team-lead hub                   Start central hub HTTP/WebSocket server
+  mcp-team-lead migrate               Import queue.json into SQLite once
+  mcp-team-lead add <text>            Add an outbound queued message
+  mcp-team-lead list                  List queued outbound messages
+  mcp-team-lead remove <messageId>    Remove a queued outbound message
+  mcp-team-lead clear                 Clear queued outbound messages
+  mcp-team-lead help                  Show this help
 
 OPTIONS:
-  --queue <path>               Override the queue file path
-                               Default: ./queue.json
-                               Can also be set via TEST_MCP_QUEUE_PATH env var
-
-EXAMPLES:
-  mcp-team-lead add "Fix the login bug"
-  mcp-team-lead add "Refactor the database module" --queue /path/to/queue.json
-  mcp-team-lead list
-  mcp-team-lead remove abc123
-  mcp-team-lead clear
-
-ENVIRONMENT VARIABLES:
-  TEST_MCP_QUEUE_PATH          Path to the queue JSON file
+  --db <path>                         Override SQLite database path
+  --thread <threadId>                 Thread ID for add/list (default: legacy-default)
+  --kind <task|followup|note>         Message kind for add (default: task)
+  --priority <low|normal|high>        Message priority for add (default: normal)
 `.trim();
 
 interface ParsedArgs {
   command: string;
   args: string[];
-  queuePath?: string;
+  dbPath?: string;
+  threadId?: string;
+  kind?: OutboundMessageKind;
+  priority?: MessagePriority;
 }
 
-/**
- * Parse command line arguments
- */
 function parseArgs(argv: string[]): ParsedArgs {
-  const args = argv.slice(2); // Skip node/bun and script path
-
-  let queuePath: string | undefined;
-  const filteredArgs: string[] = [];
+  const args = argv.slice(2);
+  const filtered: string[] = [];
+  let dbPath: string | undefined;
+  let threadId: string | undefined;
+  let kind: OutboundMessageKind | undefined;
+  let priority: MessagePriority | undefined;
 
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === "--queue" && i + 1 < args.length) {
-      queuePath = args[i + 1];
-      i++; // Skip the next argument
-    } else if (args[i] === "--help" || args[i] === "-h") {
-      return { command: "help", args: [], queuePath };
-    } else {
-      filteredArgs.push(args[i]);
+    const token = args[i];
+
+    if (token === "--db" && i + 1 < args.length) {
+      dbPath = args[i + 1];
+      i++;
+      continue;
     }
+    if (token === "--thread" && i + 1 < args.length) {
+      threadId = args[i + 1];
+      i++;
+      continue;
+    }
+    if (token === "--kind" && i + 1 < args.length) {
+      const value = args[i + 1] as OutboundMessageKind;
+      if (OUTBOUND_KINDS.includes(value)) {
+        kind = value;
+      }
+      i++;
+      continue;
+    }
+    if (token === "--priority" && i + 1 < args.length) {
+      const value = args[i + 1] as MessagePriority;
+      if (MESSAGE_PRIORITIES.includes(value)) {
+        priority = value;
+      }
+      i++;
+      continue;
+    }
+    if (token === "--help" || token === "-h") {
+      return { command: "help", args: [], dbPath, threadId, kind, priority };
+    }
+
+    filtered.push(token);
   }
 
-  const command = filteredArgs[0] || "";
-  const commandArgs = filteredArgs.slice(1);
-
-  return { command, args: commandArgs, queuePath };
+  return {
+    command: filtered[0] || "",
+    args: filtered.slice(1),
+    dbPath,
+    threadId,
+    kind,
+    priority,
+  };
 }
 
-/**
- * Handle the 'add' command
- */
+function resolveDbPath(override?: string): string {
+  if (!override) {
+    return getDbPath();
+  }
+  return path.resolve(override);
+}
+
+function withRepository<T>(dbPath: string | undefined, fn: (repo: HubRepository) => Promise<T>): Promise<T> {
+  const resolved = resolveDbPath(dbPath);
+  const db = openHubDatabase(resolved);
+  const repo = new HubRepository(db);
+  return fn(repo).finally(() => {
+    db.close();
+  });
+}
+
 async function handleAdd(
   text: string | undefined,
-  queuePath?: string
+  options: { dbPath?: string; threadId?: string; kind?: OutboundMessageKind; priority?: MessagePriority }
 ): Promise<void> {
   if (!text || text.trim() === "") {
-    console.error("Error: Task text is required");
-    console.error("Usage: mcp-team-lead add <text>");
+    console.error("Error: message text is required");
     process.exit(1);
   }
 
-  const task = await addTask(text, queuePath);
-  console.log(`Added task: ${task.id}`);
-  console.log(`  Text: ${task.text}`);
-  console.log(`  Created: ${task.createdAt}`);
+  await withRepository(options.dbPath, async (repo) => {
+    const message = repo.createOutboundMessage({
+      threadId: options.threadId ?? DEFAULT_THREAD_ID,
+      text,
+      kind: options.kind ?? "task",
+      priority: options.priority ?? "normal",
+    });
+    console.log(`Queued message: ${message.id}`);
+    console.log(`  Thread: ${message.threadId}`);
+    console.log(`  Kind: ${message.kind}`);
+    console.log(`  Priority: ${message.priority}`);
+    console.log(`  Text: ${message.text}`);
+    console.log(`  Created: ${message.createdAt}`);
+  });
 }
 
-/**
- * Handle the 'list' command
- */
-async function handleList(queuePath?: string): Promise<void> {
-  const tasks = await listTasks(queuePath);
-
-  if (tasks.length === 0) {
-    console.log("Queue is empty");
-    return;
-  }
-
-  console.log(`Tasks in queue (${tasks.length}):\n`);
-  for (const task of tasks) {
-    console.log(`  [${task.id}] ${task.text}`);
-    console.log(`    Created: ${task.createdAt}`);
-    console.log();
-  }
+async function handleList(dbPath: string | undefined, threadId?: string): Promise<void> {
+  await withRepository(dbPath, async (repo) => {
+    const messages = repo.listQueuedOutboundMessages(threadId);
+    if (messages.length === 0) {
+      console.log("No queued outbound messages.");
+      return;
+    }
+    console.log(`Queued outbound messages (${messages.length}):\n`);
+    for (const message of messages) {
+      console.log(`[${message.id}] thread=${message.threadId} kind=${message.kind} priority=${message.priority}`);
+      console.log(`  ${message.text}`);
+      console.log(`  created=${message.createdAt} status=${message.deliveryStatus}`);
+      console.log();
+    }
+  });
 }
 
-/**
- * Handle the 'remove' command
- */
-async function handleRemove(
-  id: string | undefined,
-  queuePath?: string
-): Promise<void> {
+async function handleRemove(id: string | undefined, dbPath: string | undefined): Promise<void> {
   if (!id || id.trim() === "") {
-    console.error("Error: Task ID is required");
-    console.error("Usage: mcp-team-lead remove <id>");
+    console.error("Error: message ID is required");
     process.exit(1);
   }
 
-  const removed = await removeTask(id, queuePath);
-
-  if (removed) {
-    console.log(`Removed task: ${id}`);
-  } else {
-    console.error(`Task not found: ${id}`);
-    process.exit(1);
-  }
+  await withRepository(dbPath, async (repo) => {
+    const removed = repo.removeQueuedOutboundMessage(id);
+    if (!removed) {
+      console.error(`Queued message not found: ${id}`);
+      process.exit(1);
+    }
+    console.log(`Removed queued message: ${id}`);
+  });
 }
 
-/**
- * Handle the 'clear' command
- */
-async function handleClear(queuePath?: string): Promise<void> {
-  const count = await clearTasks(queuePath);
-  console.log(`Cleared ${count} task(s) from the queue`);
+async function handleClear(dbPath: string | undefined): Promise<void> {
+  await withRepository(dbPath, async (repo) => {
+    const count = repo.clearQueuedOutboundMessages();
+    console.log(`Cleared ${count} queued outbound message(s).`);
+  });
 }
 
-/**
- * Handle the 'help' command
- */
 function handleHelp(): void {
   console.log(HELP_TEXT);
 }
 
-/**
- * Check if the given command is a CLI command (not MCP server)
- */
 export function isCliCommand(argv: string[]): boolean {
   const { command } = parseArgs(argv);
   return ["add", "list", "remove", "clear", "help"].includes(command);
 }
 
-/**
- * Run the CLI with the given arguments
- */
 export async function runCli(argv: string[]): Promise<void> {
-  const { command, args, queuePath } = parseArgs(argv);
-
-  // Show queue path being used (for debugging)
-  if (command && command !== "help") {
-    const resolvedPath = getQueuePath(queuePath);
-    console.error(`Using queue file: ${resolvedPath}`);
+  const parsed = parseArgs(argv);
+  if (parsed.command !== "help") {
+    console.error(`Using database: ${resolveDbPath(parsed.dbPath)}`);
   }
 
-  switch (command) {
+  switch (parsed.command) {
     case "add":
-      await handleAdd(args[0], queuePath);
+      await handleAdd(parsed.args[0], {
+        dbPath: parsed.dbPath,
+        threadId: parsed.threadId,
+        kind: parsed.kind,
+        priority: parsed.priority,
+      });
       break;
     case "list":
-      await handleList(queuePath);
+      await handleList(parsed.dbPath, parsed.threadId);
       break;
     case "remove":
-      await handleRemove(args[0], queuePath);
+      await handleRemove(parsed.args[0], parsed.dbPath);
       break;
     case "clear":
-      await handleClear(queuePath);
+      await handleClear(parsed.dbPath);
       break;
     case "help":
     case "--help":
@@ -180,8 +210,8 @@ export async function runCli(argv: string[]): Promise<void> {
       handleHelp();
       break;
     default:
-      console.error(`Unknown command: ${command}`);
-      console.error("Run 'mcp-team-lead help' for usage information");
+      console.error(`Unknown command: ${parsed.command}`);
+      console.error("Run 'mcp-team-lead help' for usage information.");
       process.exit(1);
   }
 }

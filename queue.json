@@ -1,9 +1,209 @@
 {
   "tasks": [
     {
-      "id": "mlibjbz8w58s0j",
-      "text": "Keep waiting",
-      "createdAt": "2026-02-11T17:43:28.100Z"
+      "id": "mlj1wuf5fambep",
+      "text": "Are you sure we merged all these things? every single one of them is not is merged into our project?",
+      "createdAt": "2026-02-12T06:01:48.545Z"
+    },
+    {
+      "id": "mlj2g9s3ldh67r",
+      "text": "Are you sure that everything was commited correctly? becasue I see only 12 new commits, but it was a lot more worktrees, right?",
+      "createdAt": "2026-02-12T06:16:54.915Z"
+    },
+    {
+      "id": "mlj2ieb9gnlnvj",
+      "text": "Maybe they got deleted mistakingly? just saying. Please make sure all good, and get them back if so.",
+      "createdAt": "2026-02-12T06:18:34.101Z"
+    },
+    {
+      "id": "mlj2mk1wyr4fzz",
+      "text": "Now I want you to pull origin dev and fix the conflicts, but first commit now.",
+      "createdAt": "2026-02-12T06:21:48.164Z"
+    },
+    {
+      "id": "mlj2stssjfwyf6",
+      "text": "The thing that, you still did not solve my issue, where are the rest of my worktrees? looks like not all of them are merged successfully, please restore them somehow and make sure they're merged into my dev",
+      "createdAt": "2026-02-12T06:26:40.732Z"
+    },
+    {
+      "id": "mlj2z744hi62gt",
+      "text": "So was the original contnet of them actaully merged? or it's lost?",
+      "createdAt": "2026-02-12T06:31:37.924Z"
+    },
+    {
+      "id": "mlj317o19ijn2w",
+      "text": "Can you give me at least their titles? Also, is there any way we can retrieve them back?",
+      "createdAt": "2026-02-12T06:33:11.954Z"
+    },
+    {
+      "id": "mlj36605lgfexw",
+      "text": "You must find them, it's very important data that was deleted",
+      "createdAt": "2026-02-12T06:37:03.077Z"
+    },
+    {
+      "id": "mlj3c27fbtcnf0",
+      "text": "I think you can also recover qr-dropdown, just search for this change maxWidth=sm:max-w-md at patient-header-qr-dialog.tsx and get all the related changes (it's not the only change)",
+      "createdAt": "2026-02-12T06:41:38.091Z"
+    },
+    {
+      "id": "mlj3fupobowslp",
+      "text": "Just one last fix, for some reason all the numbers in the system look like this: 12799.000000000000, I want you to fix this issue at /dms-fe and /dms-be immedietely, and push the fixes immedietely.",
+      "createdAt": "2026-02-12T06:44:35.004Z"
+    },
+    {
+      "id": "mlj3gsmvnlpunc",
+      "text": "For some reason, when I visit the /visits page I get this error in console, please fix installHook.js:1 ReferenceError: virtualColumns is not defined at CalendarDoctorView (calendar-doctor-view.tsx:784:20) The above error occurred in the <CalendarDoctorView> component. React will try to recreate this component tree from scratch using the error boundary you provided, CatchBoundaryImpl.",
+      "createdAt": "2026-02-12T06:45:18.967Z"
+    },
+    {
+      "id": "mlj3hkzk0dg5ag",
+      "text": "Okay, how about this, I'll literally give you all the tasks that were missed (and maybe some already existing tasks, so you'd decide if they're implemented or not), and from now on, once you finish every task you shuold immedietely merge, should we start?",
+      "createdAt": "2026-02-12T06:45:55.713Z"
+    },
+    {
+      "id": "mlj3j2yd8bkpxm",
+      "text": "As you know in the dentists view (that shows many dentists) at the @dms-fe/src/components/common/big-calendar/big-calendar.tsx, I can scroll between doctors (using normal scrolling) if the screen is too small to take all doctors, and that's not the issue! that's perfect. The issue is: 1. The timeline scrolls with me (the line that shows the current exact time + the clock as well), these should be always static across all views and should not scroll in any scenarios. 2. The لا توجد زيارات لهذا الطبيب comes above the the calendar sidebar  (which shuold not happen, we should have the table sidebar and header and the clock and clock line above everything).",
+      "createdAt": "2026-02-12T06:47:05.653Z"
+    },
+    {
+      "id": "mlj3jbn4bm5b8b",
+      "text": "Okay, let's do all the refactors required to change those to fire-and-forget (everything except for the stuff with hard-blockers). Also the Financial/critical transactional should be fire-and-forget as well.",
+      "createdAt": "2026-02-12T06:47:16.912Z"
+    },
+    {
+      "id": "mlj3kifk3l362g",
+      "text": "For the next following tasks, I need you to follow these rules: PLAN",
+      "createdAt": "2026-02-12T06:48:12.368Z"
+    },
+    {
+      "id": "mlj3kr927vmnf9",
+      "text": "For the @dms-fe/src/components/pages/_app/sales/invoice-pdf/invoice-pdf.tsx, I have some notes: I don't like the section below the header (first section), how do you think we can improve it? So for the first section (Customer), let's make it show the customer name, and the contact inforamtion like number. The second section (Currently Invoice Details), shuold be Treatment information, which shuold show the number of dentists who worked on this (if it's one dentist, then show their name (and hide the number field)), and show the number of treatments as well The last section should just show the status as it is now, and shuold show the total amount after everything (the actaul total, not subtotal)",
+      "createdAt": "2026-02-12T06:48:23.798Z"
+    },
+    {
+      "id": "mlj3kwbpyrdfjs",
+      "text": "The filter UI doesn't look good at all, it has to have so many UI improvements that need to be done: 1. Everything is so small, we need to make things bigger (inputs and texts and everything). 2. The field type icon is appearing twice in the select field menu. The first one is the design we're inspiring from (which is 100 times better than ours) The second one is our design (which is trash) Improve it so much.",
+      "createdAt": "2026-02-12T06:48:30.373Z"
+    },
+    {
+      "id": "mlj3l4bev9pk12",
+      "text": "The @dms-fe/src/components/pages/_app/dashboard/total-visitors-section/total-visitors-section.tsx Y axis looks weird, it works very well on English, but as you can see from the image, the Arabic values are weird, the ILS icon is placed weirdly in the different place (it shuold be beside the number itself), and why it ألف at the beginning?",
+      "createdAt": "2026-02-12T06:48:40.730Z"
+    },
+    {
+      "id": "mlj3la6ds04fg6",
+      "text": "Regarding the @dms-fe/src/components/pages/_app/dashboard/all-customers-table-section/all-customers-table-section.tsx: 1. Change the name to all-patients-table instead, and change the component name and everything. 2. For some reason the columns hide when I make the screen lower, I don't want that, but they shuold be scrollable just like we did at @dms-fe/src/components/common/data-table/data-table-page.tsx. 3. Let's add the @dms-fe/src/components/common/data-table/column-settings-popover.tsx outline button, same as in @dms-fe/src/components/common/data-table/data-table-page.tsx, and make sure it works here very well too. 4. The Next and Previous buttons are not the same, they look different, and the spacings are different, plaese make them identical, just use @dms-fe/src/components/ui/button.tsx normally. Also make the input take full width always (the remaining with).",
+      "createdAt": "2026-02-12T06:48:48.325Z"
+    },
+    {
+      "id": "mlj3lkth2ggpta",
+      "text": "For the @dms-fe/src/components/pages/_app/dashboard/popular-treatments-section/popular-treatments-section.tsx, As you know there's a Show",
+      "createdAt": "2026-02-12T06:49:02.117Z"
+    },
+    {
+      "id": "mlj3lqpjrc6evv",
+      "text": "As you know, our system is not desktop only. Now the @dms-fe/src/components/pages/_app/dashboard/total-visitors-section/total-visitors-section.tsx chart, and the @dms-fe/src/components/pages/_app/dashboard/stock-availability-section/stock-progress-with-legend.tsx have a popover when you hover over them, and it follows your mouse. But it really doesn't support touch screens. So I want to make touch screen support for it, so it shuold as well follow the user clicking place, and once the user remove their finger from the screen it shuold be removed as well.",
+      "createdAt": "2026-02-12T06:49:09.751Z"
+    },
+    {
+      "id": "mlj3lvqxb13q6s",
+      "text": "Create a skill for creating a new table page. A table page is a page that consists of mainly a table, and its actions and filters and stuff like that. We only use the @dms-fe/src/components/common/data-table/data-table-page.tsx to create a table page, but there are a few points to note: - The table footer documents and the header should be named after what the table does. So for example if it's patients table and it has 10 items, I shuold say 10 مرضى, and same thing for the document count selector at the bottom (please take a look at @dms-fe/src/components/pages/_app/patients/patients-table/patients-table.tsx to understand more, this translations part is very important). - You shuold choose an icon that is suitable to what this table does. I also want you to take a look at everything important between all tables we have in the system (we have many instances like @dms-fe/src/components/pages/_app/patients/patients-table/patients-table.tsx, @dms-fe/src/components/pages/_app/stock/stock-table/stock-table.tsx, and so on) understand everything and write a robust plan.",
+      "createdAt": "2026-02-12T06:49:16.281Z"
+    },
+    {
+      "id": "mlj3m15bk3zs72",
+      "text": "There's an issue with the keyboard manager tooltip button @keyboard-shortcuts-dialog.tsx (130-153), that opens the dialog. For some reason when the screen width is so little, or height, it goes to the other side! which shuold not be allowed or recommended.",
+      "createdAt": "2026-02-12T06:49:23.279Z"
+    },
+    {
+      "id": "mlj3m663cfsupa",
+      "text": "I want you to look at every navigate button at the system. From @dms-fe/src/components/common/custom-tabs.tsx to @dms-fe/src/components/common/data-table/data-table-tabs.tsx, to @dms-fe/src/components/core/app-header.tsx, to @dms-fe/src/components/pages/_app/side-bar/sidebar.tsx (not tables by the way), and create an entire system based on our setup for TanStack Query @dms-fe/src/api and the TanStack Router that we use, so that when I hover on any of those links, I immedietely start prefetching all what I need to see this page.",
+      "createdAt": "2026-02-12T06:49:29.787Z"
+    },
+    {
+      "id": "mlj3md5nnumwx1",
+      "text": "I want you to look at every navigate button at the system. From @dms-fe/src/components/common/custom-tabs.tsx to @dms-fe/src/components/common/data-table/data-table-tabs.tsx, to @dms-fe/src/components/core/app-header.tsx, to @dms-fe/src/components/pages/_app/side-bar/sidebar.tsx (not tables by the way), and create an entire system based on our setup for TanStack Query @dms-fe/src/api and the TanStack Router that we use, so that when I hover on any of those links, I immedietely start prefetching all what I need to see this page.",
+      "createdAt": "2026-02-12T06:49:38.843Z"
+    },
+    {
+      "id": "mlj3mh7dimtxyq",
+      "text": "Let's work on prefetching better. I think our current approach for prefetching is not solid, and lacks so much.",
+      "createdAt": "2026-02-12T06:49:44.089Z"
+    },
+    {
+      "id": "mlj3mln95bo19t",
+      "text": "Let's improve and unify the entire inputs placeholders system. For example for names, the input placeholder shuold be أدخل",
+      "createdAt": "2026-02-12T06:49:49.845Z"
+    },
+    {
+      "id": "mlj3mq7egsih5a",
+      "text": "Let's improve and unify the entire inputs placeholders system. For example for names, the input placeholder shuold be أدخل",
+      "createdAt": "2026-02-12T06:49:55.754Z"
+    },
+    {
+      "id": "mlj3mw0gtp09lz",
+      "text": "Regarding the @dms-fe/src/components/ui/sonner.tsx, as you know some features require showing loading first, and then then when success a success toast is being shown. Such as the @dms-fe/src/components/pages/_app/reports/export-dialog.tsx, it first sends a backend request to start the exporting process, and then it finished. The problem that these are two different toasts (one for starting the process, and one for telling the user that it's done). I want to make them a single toast, so let's introduce a new type of toasts, which is the loading toast. It's literally the same as all the other toasts but instead of showing the icon, it would show a loading spinner, and when the operation finishes, it would show the success state, and the text would change. Notes: - Everything shuold be animated when switching between states, the text and the icon shuold fade out and fade in new values at the same time, and colors and everything. - Unlike the other toasts, the loading toast stays for 4 seconds before it goes (but when it turns success it goes back to normal time) - If the loading toast has dissappeared but a loading success came in, you shuold show a new success toast, because the old one isn't there. For now let's implement this for the @dms-fe/src/components/pages/_app/reports/export-dialog.tsx and see how it turns out.",
+      "createdAt": "2026-02-12T06:50:03.280Z"
+    },
+    {
+      "id": "mlj3n0d3hln7cz",
+      "text": "Let's make all the @dms-fe/src/components/pages/_app/side-bar/navigation-links/navigation-links.tsx click on mouse down, and not on click, that would make the system feel faster.",
+      "createdAt": "2026-02-12T06:50:08.919Z"
+    },
+    {
+      "id": "mlj3n4bzj3c8xp",
+      "text": "When the user logs out through @dms-fe/src/components/core/app-header.tsx for example, there's a fraction of a second where the user data would be invalidated before they're sent to the /sign-in screen again. So the user would see the fallback data for everything before navigation to /sign-in, which is bad. I want to sign out the user immedietely instead, and navigate them immedietely (without even validating backend sign out, make it optimistic).",
+      "createdAt": "2026-02-12T06:50:14.063Z"
+    },
+    {
+      "id": "mlj3n9b6ue4zch",
+      "text": "@dms-fe/src/components/common/data-table/data-table-core.tsx:282-292 This sort icon works well, but it has to be improved. I want to make it animated and make it cooler. So here's how it shuold be. No clicks (Normal state): (Arrow up) (Arrow down) First click (Sort descending): (Arrow up disappears, and arrow down goes to the middle) Second click (Sort ascending): (The same arrow that still exist would flip to the other direction) Thord click (Normal state again): Should go back to the initial state (the current arrow would go up and another arrow should appear from the bottom). Make the animation FANTASTIC, MAKE IT AMAZINGLY DONE AND VERY SMOOTH USING Motion library.",
+      "createdAt": "2026-02-12T06:50:20.514Z"
+    },
+    {
+      "id": "mlj3nl16hoqag5",
+      "text": "As you know, we currently have tooltips for desktop so when the user hovers on something we show them a tooltip. But on mobile, we have two cases to handle this: - Normal tooltips: just hide them, don't show them. - Error tooltips (like in @dms-fe/src/components/pages/_app/branches/branches-table.tsx action button limitation to add a new branch): You shuold show a toast on these buttons when they're clicked with the same error message that was displayed on toast (only on mobile (you can detect how the user clicked on the button using this method or any other method you'd like: function",
+      "createdAt": "2026-02-12T06:50:35.706Z"
+    },
+    {
+      "id": "mlj3nqs40pyguy",
+      "text": "As you know we have a drag and drop column (for reordering columns) feature for the @dms-fe/src/components/common/data-table/data-table-core.tsx header, but it has some issues: 1. there are no boundaries on the X axis (I can go wherver I want, I shuold never be able to get out of the boundaries of the current table) 2. For some reason a weird border bottom appear on some columns headers while I drag it (not even the one I'm dragging), and a background effect, please get rid of that, there's no need for it.",
+      "createdAt": "2026-02-12T06:50:43.156Z"
+    },
+    {
+      "id": "mlj3nw9pfdn9zx",
+      "text": "I want to create an inetrconnection between some notifications and some actions that happen in the system. For example if I have a notification that says Your",
+      "createdAt": "2026-02-12T06:50:50.269Z"
+    },
+    {
+      "id": "mlj3o6m5r4kqls",
+      "text": "I have some improvements to the @dms-fe/src/components/ui/variable-textarea.tsx 1. The suggestions section cards should be a bit bigger in size (just a bit), and they shuold be scrollable (they're not), but you should not show the scrollbar unless the user hovers on them, and make sure it's a custom tiny scroll bar that doesn't appear on top of content. 2. The popover that appears when I start adding a variable follows my last character, but it shuold not happen, popover beginning (the start side of it) shuold be exactly where I put the dollar sign, and shuold stay there, no matter what I type.",
+      "createdAt": "2026-02-12T06:51:03.677Z"
+    },
+    {
+      "id": "mlj3ob2wq2sked",
+      "text": "Let's make the QR code dialog a bit bigger @dms-fe/src/components/pages/_app/patient-detail/patient-header/patient-header-qr-dialog.tsx. And let's please hide all these actions inside the three dots: 1. Send SMS (Also translate it to all languages, it's not translated) 2. View QR code 3. Renew QR code 4. Copy رمز الدعوة 5. Please remove the status entirely (متصل, غير متصل).",
+      "createdAt": "2026-02-12T06:51:09.464Z"
+    },
+    {
+      "id": "mlj3og3rccao9c",
+      "text": "There's an issue with @dms-fe/src/components/pages/_app/side-bar/sidebar.tsx , as you know when I click on a parent item, it will expand by default. But what if I have unsaved changes and the @dms-fe/src/components/common/unsaved-changes-dialog/unsaved-changes-dialog.tsx is about to appear? I want you to prevent the expansion behavior too.",
+      "createdAt": "2026-02-12T06:51:15.975Z"
+    },
+    {
+      "id": "mlj3om6mvv0wk6",
+      "text": "For the @dms-fe/src/components/common/data-table/data-table-page.tsx, let's make the min table row height is at least 52px",
+      "createdAt": "2026-02-12T06:51:23.854Z"
+    },
+    {
+      "id": "mlj3oqjhz24tdb",
+      "text": "@dms-fe/src/components/common/data-table/data-table-core.tsx:282-292 Let's make the @dms-fe/src/components/pages/_app/dashboard/all-customers-table-section/table-footer.tsx select trigger and the other 1-5",
+      "createdAt": "2026-02-12T06:51:29.501Z"
+    },
+    {
+      "id": "mlj3oxn396zhf6",
+      "text": "@dms-fe/src/components/pages/_app/dashboard/total-visitors-section/section-header.tsx:37-53 For some reason sometimes this value is not being shown on mobile, and it's hidden until I click (for example it doesn't show Weekly or Monthly but just an empty state, unless I click), but I'm not sure what the issue is, so please investigate and track down the issue and fix it.",
+      "createdAt": "2026-02-12T06:51:38.703Z"
     }
   ]
 }

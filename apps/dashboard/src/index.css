@@ -1,0 +1,99 @@
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap");
+@import "tailwindcss";
+
+:root {
+  --background: 218 40% 9%;
+  --foreground: 210 25% 96%;
+  --card: 219 34% 12%;
+  --card-foreground: 210 26% 94%;
+  --muted: 214 26% 20%;
+  --muted-foreground: 215 14% 70%;
+  --primary: 25 90% 56%;
+  --primary-foreground: 220 45% 10%;
+  --secondary: 204 90% 49%;
+  --secondary-foreground: 220 45% 10%;
+  --destructive: 358 73% 59%;
+  --border: 215 28% 22%;
+  --input: 215 28% 18%;
+  --ring: 25 90% 56%;
+  --radius: 0.8rem;
+}
+
+* {
+  border-color: hsl(var(--border));
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--primary) / 0.6) hsl(var(--card) / 0.32);
+}
+
+*::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+
+*::-webkit-scrollbar-track {
+  background: hsl(var(--card) / 0.28);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(
+    180deg,
+    hsl(var(--primary) / 0.9) 0%,
+    hsl(var(--secondary) / 0.78) 100%
+  );
+  border: 2px solid hsl(var(--card) / 0.75);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(
+    180deg,
+    hsl(var(--primary)) 0%,
+    hsl(var(--secondary) / 0.95) 100%
+  );
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  color: hsl(var(--foreground));
+  font-family: "Space Grotesk", "Segoe UI", sans-serif;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(20, 98, 149, 0.45), transparent 45%),
+    radial-gradient(circle at 85% 2%, rgba(226, 117, 38, 0.35), transparent 40%),
+    linear-gradient(160deg, hsl(220 34% 8%) 0%, hsl(219 40% 10%) 100%);
+}
+
+.font-mono-ops {
+  font-family: "IBM Plex Mono", Consolas, monospace;
+}
+
+.text-clamp-1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.text-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.overflow-anywhere {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
